@@ -7,6 +7,8 @@ description: What you need to prepare before connecting your Kafka cluster to Ki
 
 Before Kinkang can be provisioned for your cluster, the following must be in place.
 
+Kinkang supports clusters with **3 or more brokers**, and runs one engine per cluster: each Kafka cluster can be registered once.
+
 ## 1. Metrics endpoint
 
 Cruise Control needs access to Kafka metrics. You must provide one of:
@@ -63,6 +65,7 @@ openssl pkcs8 -topk8 -nocrypt -in client-pkcs1.key -out client-pkcs8.key
 
 ## Summary checklist
 
+- [ ] Cluster: 3 or more brokers
 - [ ] Metrics: CC metrics reporter topic configured **or** Prometheus endpoint reachable
 - [ ] Network: PrivateLink / direct SASL_SSL / VPN in place
 - [ ] Certificates (if mTLS/EXTERNAL): PEM format, PKCS#8 key, X.509 cert, CA cert

@@ -29,6 +29,9 @@ const AWS_REGIONS = [
   'ca-central-1',
 ]
 
+// The API rejects smaller clusters.
+const MIN_BROKERS = 3
+
 type SaslMechanism = 'PLAIN' | 'SCRAM-SHA-256' | 'SCRAM-SHA-512' | null
 
 interface FormState {
@@ -218,7 +221,7 @@ function Step2({
                 })
               }
             >
-              <option value="">None</option>
+              <option value="" disabled>Select a mechanism</option>
               <option value="PLAIN">PLAIN</option>
               <option value="SCRAM-SHA-256">SCRAM-SHA-256</option>
               <option value="SCRAM-SHA-512">SCRAM-SHA-512</option>
@@ -345,7 +348,7 @@ function Step4({
             <Input
               id={key}
               type="number"
-              min={1}
+              min={key === 'broker_count' ? MIN_BROKERS : 1}
               placeholder={placeholder}
               value={formData[key]}
               onChange={(e) => onChange({ [key]: e.target.value })}
@@ -405,7 +408,7 @@ function Step5({ formData }: { formData: FormState }) {
         )}
         {!isMsk && (
           <>
-            <ReviewRow label="SASL Mechanism" value={formData.sasl_mechanism ?? 'None'} />
+            <ReviewRow label="SASL Mechanism" value={formData.sasl_mechanism ?? '—'} />
             {formData.sasl_username && (
               <ReviewRow label="SASL Username" value={formData.sasl_username} />
             )}
@@ -447,6 +450,10 @@ function validateStep(step: number, formData: FormState): string | null {
       if (formData.cluster_type === 'msk') {
         if (!formData.aws_region) return 'AWS Region is required.'
         if (!formData.msk_cluster_arn.trim()) return 'MSK Cluster ARN is required.'
+      } else {
+        // TLS is always on; self-managed clusters authenticate with a username and password.
+        if (!formData.sasl_mechanism) return 'Please select a SASL mechanism.'
+        if (!formData.sasl_username.trim() || !formData.sasl_password) return 'SASL username and password are required.'
       }
       return null
     case 3:
@@ -467,6 +474,7 @@ function validateStep(step: number, formData: FormState): string | null {
         const n = Number(v)
         if (!Number.isInteger(n) || n < 1) return `${label} must be a positive integer.`
       }
+      if (Number(formData.broker_count) < MIN_BROKERS) return `Kinkang supports clusters of ${MIN_BROKERS} or more brokers.`
       return null
     }
     default:
